@@ -24,10 +24,11 @@
     "options": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["stats", "summary", "min_share"],
+      "required": ["stats", "summary", "sets", "min_share"],
       "properties": {
         "stats": { "type": "boolean" },
         "summary": { "type": "boolean" },
+        "sets": { "type": "boolean" },
         "min_share": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },

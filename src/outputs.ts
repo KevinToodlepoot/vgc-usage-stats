@@ -1,6 +1,6 @@
 // Build the output objects of SPEC §4 from parsed data. Pure; key order here is the key order on disk.
 
-import { type ChaosFile, type SpeciesData, type StatBlock } from "./parse.ts";
+import { toID, type ChaosFile, type SpeciesData, type StatBlock } from "./parse.ts";
 import { summarizeSpecies, type SpeciesSummary } from "./summary.ts";
 import { SCHEMA_VERSION } from "./validate.ts";
 
@@ -33,6 +33,30 @@ export interface SpreadRow {
   stats?: StatBlock;
 }
 
+/** One entry of a sets file: an ability, item or move by Smogon's ID, or a teammate by name and ID. */
+export interface SetRow {
+  /** Teammates only: the species name as Smogon writes it. */
+  name?: string;
+  id: string;
+  weight: number;
+  /** weight / the species' total_weight: the share of this species' sets (or teams) that carry it. */
+  share: number;
+}
+
+export interface SetsFile {
+  schema_version: string;
+  month: string;
+  format: string;
+  cutoff: number;
+  name: string;
+  id: string;
+  total_weight: number;
+  abilities: SetRow[];
+  items: SetRow[];
+  moves: SetRow[];
+  teammates: SetRow[];
+}
+
 export interface IndexFile {
   schema_version: string;
   month: string;
@@ -40,7 +64,7 @@ export interface IndexFile {
   cutoff: number;
   source: { url: string | null; path: string | null; sha256: string; bytes: number };
   info: Record<string, unknown>;
-  species: { name: string; id: string; file: string; total_weight: number; raw_count: number; usage: number; n_spreads: number }[];
+  species: { name: string; id: string; file: string; sets_file?: string; total_weight: number; raw_count: number; usage: number; n_spreads: number }[];
 }
 
 export interface SummaryFile {
@@ -97,11 +121,52 @@ export function buildSpreadsFile(target: Target, species: SpeciesData, minShare:
   };
 }
 
+export function setsFile(species: SpeciesData): string {
+  return `sets/${species.id}.json`;
+}
+
+function setRows(map: Record<string, number>, total: number, named: boolean): SetRow[] {
+  const rows = Object.entries(map).map(([key, weight]): SetRow => {
+    const share = total > 0 ? weight / total : 0;
+    return named ? { name: key, id: toID(key), weight, share } : { id: key, weight, share };
+  });
+  rows.sort((a, b) => {
+    if (a.weight !== b.weight) return b.weight - a.weight;
+    const ka = a.name ?? a.id, kb = b.name ?? b.id;
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+  return rows;
+}
+
+/**
+ * The sets file for one species (`--sets`): its abilities, items, moves and teammates, each sorted by weight
+ * descending then key ascending, nothing dropped. Shares are of the species' total weight, so abilities and
+ * items sum to 1, moves to the number of move slots (an empty slot is the ID `""`), and a teammate's share
+ * is how often it is on the same team.
+ */
+export function buildSetsFile(target: Target, species: SpeciesData): SetsFile {
+  const total = species.total_weight;
+  return {
+    schema_version: SCHEMA_VERSION,
+    month: target.month,
+    format: target.format,
+    cutoff: target.cutoff,
+    name: species.name,
+    id: species.id,
+    total_weight: total,
+    abilities: setRows(species.abilities, total, false),
+    items: setRows(species.items, total, false),
+    moves: setRows(species.moves, total, false),
+    teammates: setRows(species.teammates, total, true),
+  };
+}
+
 export function buildIndexFile(
   target: Target,
   chaos: ChaosFile,
   source: IndexFile["source"],
   spreadsFiles: SpreadsFile[],
+  sets = false,
 ): IndexFile {
   return {
     schema_version: SCHEMA_VERSION,
@@ -114,6 +179,7 @@ export function buildIndexFile(
       name: s.name,
       id: s.id,
       file: speciesFile(s),
+      ...(sets ? { sets_file: setsFile(s) } : {}),
       total_weight: s.total_weight,
       raw_count: s.raw_count,
       usage: s.usage,

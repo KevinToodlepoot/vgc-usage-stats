@@ -9,6 +9,12 @@ commits derived data, runs on a schedule, or archives raw files. A consumer runs
 it on demand for a month, format and cutoff, and keeps the output wherever it
 wants. See §12 for what changed and why.
 
+**2026-11-30 revision (0.2.0, schema 1.1.0):** `--sets` adds one file per species
+with its abilities, items, moves and teammates (§4.7). Additive: without the
+flag the outputs are what 0.1.0 wrote, apart from `schema_version` and the
+manifest's new `options.sets`. `--month` became optional (§3): the latest
+published month is the default.
+
 ## 1. Purpose and consumers
 
 Take one of Smogon's monthly Pokémon Showdown usage stats files for a VGC format
@@ -83,7 +89,9 @@ The generator takes its inputs on the command line (§6). There is no committed
 registry of regulations or formats; any format id Smogon publishes a chaos file
 for is accepted.
 
-- `--month YYYY-MM` (required).
+- `--month YYYY-MM`. Optional since 0.2.0: without it, the newest month for which
+  Smogon has every wanted format × cutoff file (the newest six month directories
+  are tried; a month directory can exist before its files do). `--raw` needs it.
 - `--format <showdown-format-id>` (required, repeatable), e.g.
   `gen9championsvgc2026regmcbo3`.
 - `--cutoff <n>` (required, repeatable), e.g. `0 1500 1630 1760`. Every
@@ -116,6 +124,8 @@ Everything is written under `--out`:
       summary.json                        # §4.3, only with --summary
       spreads/
         <speciesid>.json                  # §4.4, one per species
+      sets/
+        <speciesid>.json                  # §4.7, one per species, only with --sets
 ```
 
 `<speciesid>` is the Showdown ID (`toID(name)`): lowercase, alphanumerics only.
@@ -196,7 +206,7 @@ The full spread layer for one species. **This is the primary output.**
   when available
 - `showdown_sha`: the full pokemon-showdown commit used for derivation, or `null`
   without `--stats`
-- `options`: `{ stats, summary, min_share }`
+- `options`: `{ stats, summary, sets, min_share }`
 - `source`: `{ url | path, fetched_at, http_last_modified, http_etag, sha256,
   bytes }`. HTTP fields are `null` for `--raw`.
 - `outputs`: for each file written, `{ path, sha256, bytes }`
@@ -213,9 +223,42 @@ A consumer that records `source.sha256`, `generator.commit`, `options` and
 
 - Every output file carries `schema_version` (semver).
 - `schemas/` holds JSON Schema (draft 2020-12) files for `index`, `summary`,
-  `spreads` and `manifest`. These schemas are the contract with consumers.
+  `spreads`, `sets` and `manifest`. These schemas are the contract with consumers.
 - A breaking change bumps the major version and is recorded in `CHANGELOG.md`.
   Consumers regenerate when they want the new version; nothing is migrated.
+- An additive change (a new optional file or field) bumps the minor version.
+  `1.1.0` added the sets files, `sets_file` in the index and `options.sets`.
+
+### 4.7 `sets/<speciesid>.json` (with `--sets`)
+
+The chaos file's other per-species maps, for consumers that need more than the
+spread: a closed-sheet belief over a foe's item or moves, a teambuilder, a
+report.
+
+- `schema_version`, `month`, `format`, `cutoff`, `name`, `id`, `total_weight`
+  (the same value as in the spreads file)
+- `abilities`, `items`, `moves`: arrays of `{ id, weight, share }`. `id` is the
+  key as Smogon writes it, already a Showdown ID (`grassysurge`, `miracleseed`,
+  `fakeout`). An item of `nothing` and a move of `""` (an empty move slot) are
+  Smogon's own keys and are kept as they are.
+- `teammates`: array of `{ name, id, weight, share }`: the teammate's species
+  name as Smogon writes it and its `toID`.
+- Every array is sorted by `weight` descending, then by key ascending. Nothing
+  is dropped: `--min-share` applies to spreads only.
+- `share` is `weight / total_weight`. So `abilities` and `items` each sum to 1,
+  `moves` sums to the number of move slots (4), and a teammate's share is how
+  often it is on the same team (the weights are symmetric between two species).
+- With `--sets`, each `index.json` species entry gains `sets_file`.
+
+**These are marginals, not sets.** The chaos file reports how often a species
+holds each item and how often it knows each move, each on its own. It does not
+say which item goes with which moves or which spread, and no joint set can be
+recovered from it. A consumer that needs whole sets needs another source (team
+sheets or replays), which is outside this repo (§8).
+
+`Tera Types`, `Happiness`, `Viability Ceiling` and `Checks and Counters` are not
+written: the first two are constant in Champions formats and the last two are
+Smogon's own derived readouts.
 
 ## 5. Derivation
 
@@ -276,13 +319,17 @@ Anything else is a rejection, recorded in `quality` (§5.4).
 ```
 vgc-usage-stats generate --month 2026-09 \
   --format gen9championsvgc2026regmcbo3 --cutoff 1760 \
-  --out ./usage [--stats] [--summary] [--min-share 0] [--cache DIR]
+  --out ./usage [--stats] [--summary] [--sets] [--min-share 0] [--cache DIR]
 
 vgc-usage-stats generate --raw ./chaos.json --month 2026-09 \
   --format gen9championsvgc2026regmcbo3 --cutoff 1760 --out ./usage
 
 vgc-usage-stats list --month 2026-09 [--filter champions]
 ```
+
+`--month` may be left out of `generate` (not with `--raw`) and `list`: the
+newest month Smogon has the wanted files for is used and named on stderr. The
+output still lands under that month's directory and the manifest records it.
 
 - `generate` is the product. It fetches (or reads `--raw`), parses, derives,
   validates against the schemas, runs the invariant checks (§11) and writes.
@@ -351,8 +398,9 @@ again.
 - No replay crawling and no data from third-party sites. Smogon `/stats/` is the
   only source.
 - No effective-stat modifiers: items, abilities, field effects, stat stages.
-- No moveset/leads/metagame parsing, and no items/moves/teammates outputs (for
-  now).
+- No moveset/leads/metagame parsing. Items, moves, abilities and teammates are
+  written as the chaos file gives them (§4.7, marginals); no joint sets are
+  modelled or inferred.
 - No consumer-specific exports (id remapping, top-N selection, usage floors).
   Those belong downstream.
 

@@ -55,6 +55,15 @@ export interface SpeciesData {
   /** Valid spreads, sorted by weight descending then spread key ascending. */
   spreads: Spread[];
   rejected: Rejection[];
+  /**
+   * The other per-species maps of the chaos file, as Smogon keys them (ability, item and move IDs; teammate
+   * names), each weight on the same scale as `total_weight`. A map the file does not carry is empty.
+   * These are marginals: the file does not say which item goes with which moves.
+   */
+  abilities: Record<string, number>;
+  items: Record<string, number>;
+  moves: Record<string, number>;
+  teammates: Record<string, number>;
 }
 
 export interface ChaosFile {
@@ -98,6 +107,11 @@ function numberMap(v: unknown, what: string): Record<string, number> {
   return v as Record<string, number>;
 }
 
+/** Like `numberMap`, for a map older or trimmed files may leave out. */
+function optionalNumberMap(v: unknown, what: string): Record<string, number> {
+  return v === undefined ? {} : numberMap(v, what);
+}
+
 function sum(m: Record<string, number>): number {
   let s = 0;
   for (const k in m) s += m[k]!;
@@ -124,6 +138,9 @@ export function parseChaos(raw: unknown): ChaosFile {
     if (typeof usage !== "number") throw new ParseError(`data['${name}'].usage is missing`);
     const spreadMap = numberMap(entry.Spreads, `data['${name}'].Spreads`);
     const abilities = numberMap(entry.Abilities, `data['${name}'].Abilities`);
+    const items = optionalNumberMap(entry.Items, `data['${name}'].Items`);
+    const moves = optionalNumberMap(entry.Moves, `data['${name}'].Moves`);
+    const teammates = optionalNumberMap(entry.Teammates, `data['${name}'].Teammates`);
 
     const spreads: Spread[] = [];
     const rejected: Rejection[] = [];
@@ -146,6 +163,7 @@ export function parseChaos(raw: unknown): ChaosFile {
     species.push({
       name, id: toID(name), raw_count: rawCount, usage,
       total_weight, abilities_weight, rel_weight_mismatch, spreads, rejected,
+      abilities, items, moves, teammates,
     });
   }
 

@@ -3,7 +3,8 @@
 A generator that turns one of Smogon's monthly Pokémon Showdown usage stats files
 (the `chaos/` JSON) for a VGC format into a spread-level dataset on disk: every
 species, every reported spread as nature plus stat points plus weight, with
-optional derived final stats and per-species summaries.
+optional derived final stats, per-species summaries, and each species' abilities,
+items, moves and teammates.
 
 This repo holds code, schemas and fixtures only. It commits no data and runs on
 no schedule. Run it for the month, format and cutoff you want, keep the output
@@ -30,7 +31,7 @@ never loads it.
 
 ## Usage
 
-See what Smogon has for a month:
+See what Smogon has for a month (the latest one when `--month` is left out):
 
 ```
 node bin/vgc-usage-stats.js list --month 2026-09 --filter champions
@@ -43,11 +44,14 @@ node bin/vgc-usage-stats.js generate --month 2026-09 \
   --format gen9championsvgc2026regmcbo3 --cutoff 1760 --out ./usage
 ```
 
-Every `--format` × `--cutoff` pair is generated; both flags repeat. Options:
+Every `--format` × `--cutoff` pair is generated; both flags repeat. Without
+`--month`, the newest month Smogon has those files for is used (and printed).
+Options:
 
 | Flag | Effect |
 | --- | --- |
 | `--summary` | also write `summary.json` (nature shares, concentration, stat distributions) |
+| `--sets` | also write `sets/<speciesid>.json`: each species' abilities, items, moves and teammates with weights and shares (marginals: the source does not say which item goes with which moves) |
 | `--stats` | also derive final stats with the pinned pokemon-showdown; one `--format` per run |
 | `--min-share X` | drop spreads below this share of the species' weight (default `0`) |
 | `--raw FILE` | read a local chaos file (plain or `.gz`) instead of fetching |
@@ -55,7 +59,8 @@ Every `--format` × `--cutoff` pair is generated; both flags repeat. Options:
 | `--refresh` | ask Smogon again even when the cache has the file |
 
 Output lands in `<out>/<month>/<format>-<cutoff>/` as `manifest.json`,
-`index.json`, `spreads/<speciesid>.json` and optionally `summary.json`. A failed
+`index.json`, `spreads/<speciesid>.json` and optionally `summary.json` and
+`sets/<speciesid>.json`. A failed
 run writes nothing and exits non-zero: `2` bad arguments, `3` not found at
 Smogon, `4` fetch failed, `5` validation failed.
 

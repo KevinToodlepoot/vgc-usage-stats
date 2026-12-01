@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ValidationError } from "./errors.ts";
 import { parseChaos, ParseError, type ChaosFile, type StatBlock } from "./parse.ts";
-import { buildIndexFile, buildSpreadsFile, buildSummaryFile, speciesFile, type Target } from "./outputs.ts";
+import { buildIndexFile, buildSetsFile, buildSpreadsFile, buildSummaryFile, setsFile, speciesFile, type Target } from "./outputs.ts";
 import { SCHEMA_VERSION, validate, type OutputKind } from "./validate.ts";
 
 export const MAX_REL_WEIGHT_MISMATCH = 1e-9;
@@ -33,6 +33,8 @@ export interface GenerateOptions {
   source: SourceInfo;
   out: string;
   summary?: boolean;
+  /** Also write `sets/<speciesid>.json`: abilities, items, moves and teammates (SPEC §4.7). */
+  sets?: boolean;
   minShare?: number;
   stats?: StatsDeriver;
   /** Overrides for reproducible tests. */
@@ -48,7 +50,7 @@ export interface Manifest {
   generated_at: string;
   generator: { version: string; commit: string | null };
   showdown_sha: string | null;
-  options: { stats: boolean; summary: boolean; min_share: number };
+  options: { stats: boolean; summary: boolean; sets: boolean; min_share: number };
   source: SourceInfo & { sha256: string; bytes: number };
   outputs: { path: string; sha256: string; bytes: number }[];
   quality: {
@@ -128,6 +130,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
   const { target, raw, out } = opts;
   const minShare = opts.minShare ?? 0;
   const wantSummary = opts.summary ?? false;
+  const wantSets = opts.sets ?? false;
   if (!(minShare >= 0 && minShare <= 1)) throw new ValidationError(`min_share must be between 0 and 1, got ${minShare}`);
 
   const chaos = parseAndCheck(raw);
@@ -158,7 +161,14 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     validate("spreads", f, speciesFile(chaos.species[i]!));
     files.push({ path: speciesFile(chaos.species[i]!), kind: "spreads", text: serialize("spreads", f) });
   });
-  const index = buildIndexFile(target, chaos, { url: opts.source.url, path: opts.source.path, sha256: sha256(raw), bytes: raw.byteLength }, spreadsFiles);
+  if (wantSets) {
+    for (const s of chaos.species) {
+      const f = buildSetsFile(target, s);
+      validate("sets", f, setsFile(s));
+      files.push({ path: setsFile(s), kind: "sets", text: serialize("sets", f) });
+    }
+  }
+  const index = buildIndexFile(target, chaos, { url: opts.source.url, path: opts.source.path, sha256: sha256(raw), bytes: raw.byteLength }, spreadsFiles, wantSets);
   validate("index", index);
   files.unshift({ path: "index.json", kind: "index", text: serialize("index", index) });
   if (wantSummary) {
@@ -179,7 +189,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     generated_at: (opts.now ?? (() => new Date()))().toISOString(),
     generator: { version: generatorVersion(), commit: opts.generatorCommit === undefined ? generatorCommit() : opts.generatorCommit },
     showdown_sha: opts.stats?.showdownSha ?? null,
-    options: { stats: Boolean(opts.stats), summary: wantSummary, min_share: minShare },
+    options: { stats: Boolean(opts.stats), summary: wantSummary, sets: wantSets, min_share: minShare },
     source: { ...opts.source, sha256: sha256(raw), bytes: raw.byteLength },
     outputs: files.map((f) => ({ path: f.path, sha256: sha256(f.text), bytes: Buffer.byteLength(f.text) })),
     quality: {
@@ -200,6 +210,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
   const finalDir = join(monthDir, targetDirName(target));
   const tmpDir = join(monthDir, `.${targetDirName(target)}.tmp-${randomBytes(4).toString("hex")}`);
   mkdirSync(join(tmpDir, "spreads"), { recursive: true });
+  if (wantSets) mkdirSync(join(tmpDir, "sets"), { recursive: true });
   try {
     for (const f of files) writeFileSync(join(tmpDir, f.path), f.text);
     rmSync(finalDir, { recursive: true, force: true });

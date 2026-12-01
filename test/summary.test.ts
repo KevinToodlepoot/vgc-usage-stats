@@ -101,7 +101,7 @@ test("acceptance 5: summary invariants hold on a large synthetic species", () =>
   }
   spreads.sort((a, b) => b.weight - a.weight || (a.spread < b.spread ? -1 : 1));
   const total = spreads.reduce((a, s) => a + s.weight, 0);
-  const species = { name: "Synth", id: "synth", raw_count: 1, usage: 1, total_weight: total, abilities_weight: total, rel_weight_mismatch: 0, spreads, rejected: [] };
+  const species = { name: "Synth", id: "synth", raw_count: 1, usage: 1, total_weight: total, abilities_weight: total, rel_weight_mismatch: 0, spreads, rejected: [], abilities: {}, items: {}, moves: {}, teammates: {} };
   const stats = spreads.map((s) => ({ hp: s.sp.hp + 175, atk: s.sp.atk + 120, def: s.sp.def + 100, spa: s.sp.spa + 80, spd: s.sp.spd + 90, spe: s.sp.spe + 105 }));
   const s = summarizeSpecies(species, stats);
   checkSummary(s);

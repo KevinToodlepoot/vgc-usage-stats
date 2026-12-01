@@ -1,0 +1,119 @@
+{
+ "info": {
+  "metagame": "gen9championsvgc2026regmcbo3",
+  "cutoff": 1760,
+  "cutoff deviation": 0,
+  "team type": null,
+  "number of battles": 1000
+ },
+ "data": {
+  "Rillaboom": {
+   "Raw count": 262229,
+   "Viability Ceiling": [
+    16006,
+    87,
+    77,
+    63
+   ],
+   "Abilities": {
+    "grassysurge": 368.25074162054307,
+    "overgrow": 0.37495035075932037
+   },
+   "Items": {
+    "miracleseed": 276.4692689784768,
+    "assaultvest": 92.1564229928256
+   },
+   "Spreads": {
+    "Sassy:32/0/4/0/30/0": 137.73296986567618,
+    "Adamant:17/31/0/0/10/8": 97.80384009287901,
+    "Adamant:32/25/0/0/0/9": 71.39385052309648,
+    "Adamant:26/15/0/0/6/19": 61.6950314896507,
+    "Adamant:0/0/0/0/0/3": 0
+   },
+   "Moves": {
+    "fakeout": 368.6256919713024,
+    "grassyglide": 368.6256919713024,
+    "woodhammer": 184.3128459856512,
+    "uturn": 184.3128459856512,
+    "highhorsepower": 276.4692689784768,
+    "": 92.1564229928256
+   },
+   "Tera Types": {
+    "nothing": 368.6256919713024
+   },
+   "Happiness": {
+    "255": 368.6256919713024
+   },
+   "Teammates": {
+    "Salamence-Mega": 184.3128459856512,
+    "Indeedee-F": 92.1564229928256
+   },
+   "Checks and Counters": {},
+   "usage": 0.5409664
+  },
+  "Salamence-Mega": {
+   "Raw count": 137186,
+   "Viability Ceiling": [
+    10755,
+    85,
+    76,
+    63
+   ],
+   "Abilities": {
+    "aerilate": 805.755515853567
+   },
+   "Items": {
+    "salamencite": 805.755515853567
+   },
+   "Spreads": {
+    "Timid:2/0/0/32/0/32": 488.44836720408546,
+    "Timid:1/0/0/32/1/32": 215.803772209538,
+    "Modest:2/0/0/32/0/32": 61.829596542540855,
+    "Hasty:2/0/0/32/0/32": 39.6737798974027
+   },
+   "Moves": {
+    "hypervoice": 805.755515853567,
+    "protect": 805.755515853567,
+    "heatwave": 805.755515853567,
+    "tailwind": 805.755515853567
+   },
+   "Tera Types": {
+    "nothing": 805.755515853567
+   },
+   "Happiness": {
+    "255": 805.755515853567
+   },
+   "Teammates": {
+    "Rillaboom": 184.3128459856512
+   },
+   "Checks and Counters": {},
+   "usage": 0.2451423
+  },
+  "Kommo-o": {
+   "Raw count": 19809,
+   "Viability Ceiling": [
+    1941,
+    85,
+    80,
+    66
+   ],
+   "Abilities": {
+    "soundproof": 129.21029267989277,
+    "bulletproof": 5.302149084007823
+   },
+   "Spreads": {
+    "Modest:2/0/0/32/0/32": 48.23371511947815,
+    "Modest:1/0/0/32/1/32": 44.99893463267958,
+    "Modest:11/0/1/20/2/32": 41.27979201174286
+   },
+   "Tera Types": {
+    "nothing": 134.5124417639006
+   },
+   "Happiness": {
+    "255": 134.5124417639006
+   },
+   "Checks and Counters": {},
+   "usage": 0.0665993
+  }
+ }
+}

@@ -1,6 +1,6 @@
 {
   "name": "vgc-usage-stats",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Generate a spread-level dataset from Smogon's chaos usage stats for a VGC format.",
   "license": "MIT",
   "private": true,
@@ -13,7 +13,7 @@
   },
   "exports": "./src/index.ts",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
     "postinstall": "cd node_modules/pokemon-showdown && node build"

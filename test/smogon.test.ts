@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { gunzipSync } from "node:zlib";
-import { fetchChaos, listChaos, readRaw, chaosUrl, httpGet } from "../src/smogon.ts";
+import { fetchChaos, latestMonth, listChaos, listMonths, readRaw, chaosUrl, httpGet } from "../src/smogon.ts";
 import { generate, sha256 } from "../src/generate.ts";
 import { FetchError, NotFoundError } from "../src/errors.ts";
 
@@ -32,6 +32,11 @@ const server: Server = createServer((req, res) => {
     res.end(`<html><body><a href="../">Parent</a><a href="gen9championsvgc2026regmc-0.json">x</a>
       <a href="gen9championsvgc2026regmcbo3-1760.json">y</a><a href="gen9vgc2026regmc-1500.json">z</a>
       <a href="gen9championsvgc2026regmc-1500.json">w</a></body></html>`);
+  } else if (req.url === "/stats/") {
+    // 2026-10 is listed before its chaos files exist; 2026-09-DLC1 is not a plain month.
+    res.writeHead(200, { "content-type": "text/html" });
+    res.end(`<html><body><a href="../">Parent</a><a href="2026-08/">2026-08/</a><a href="2026-09/">2026-09/</a>
+      <a href="2026-09-DLC1/">2026-09-DLC1/</a><a href="2026-10/">2026-10/</a></body></html>`);
   } else {
     res.writeHead(404); res.end("nope");
   }
@@ -159,4 +164,12 @@ test("acceptance 4: offline (--raw on the cached file) equals online", async () 
   assert.deepEqual(outputs(a.manifest.outputs), outputs(b.manifest.outputs));
   assert.deepEqual(a.manifest.quality, b.manifest.quality);
   assert.ok(!existsSync(join(outOffline, "2026-09", ".gen9championsvgc2026regmcbo3-1760.tmp")));
+});
+
+test("the latest month is the newest that has every wanted file", async () => {
+  assert.deepEqual(await listMonths(http), ["2026-08", "2026-09", "2026-10"]);
+  // 2026-10 has no chaos directory yet: skipped, not an error.
+  assert.equal(await latestMonth([{ format: target.format, cutoff: 1760 }], http), "2026-09");
+  assert.equal(await latestMonth([], http), "2026-09");
+  await assert.rejects(latestMonth([{ format: target.format, cutoff: 1500 }], http), NotFoundError);
 });

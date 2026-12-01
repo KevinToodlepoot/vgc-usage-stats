@@ -32,6 +32,7 @@
           "name": { "type": "string", "minLength": 1 },
           "id": { "type": "string", "pattern": "^[a-z0-9]+$" },
           "file": { "type": "string", "pattern": "^spreads/[a-z0-9]+\\.json$" },
+          "sets_file": { "type": "string", "pattern": "^sets/[a-z0-9]+\\.json$" },
           "total_weight": { "type": "number", "minimum": 0 },
           "raw_count": { "type": "integer", "minimum": 0 },
           "usage": { "type": "number", "minimum": 0 },

@@ -39,7 +39,7 @@ test("writes the §4.1 layout and the invariants of a spreads file hold", async 
   assert.equal(manifest.quality.species, 4);
   assert.equal(manifest.quality.spreads_parsed, 15);
   assert.equal(manifest.showdown_sha, null);
-  assert.deepEqual(manifest.options, { stats: false, summary: true, min_share: 0 });
+  assert.deepEqual(manifest.options, { stats: false, summary: true, sets: false, min_share: 0 });
 
   const index = readJson(join(dir, "index.json"));
   assert.deepEqual(index.species.map((s: { id: string }) => s.id), ["salamencemega", "indeedeef", "rillaboom", "kommoo"]);

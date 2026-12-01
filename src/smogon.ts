@@ -154,6 +154,42 @@ export interface ChaosListing {
   url: string;
 }
 
+/** How many of the newest months `latestMonth` looks at before giving up. */
+export const LATEST_MONTH_LOOKBACK = 6;
+
+/** The plain `YYYY-MM` month directories under the stats root, oldest first (suffixed ones such as `-DLC1` are left out). */
+export async function listMonths(opts: HttpOptions = {}): Promise<string[]> {
+  const url = opts.root ?? SMOGON_STATS_ROOT;
+  const res = await httpGet(url, opts);
+  if (!res.ok) throw new FetchError(`${url}: HTTP ${res.status}`);
+  const html = await res.text();
+  const months = new Set<string>();
+  for (const m of html.matchAll(/href="(\d{4}-\d{2})\/"/g)) months.add(m[1]!);
+  return [...months].sort();
+}
+
+/**
+ * The newest month that has a chaos file for every wanted format × cutoff (any chaos file at all when
+ * `wanted` is empty). A month directory appears before its files do, and a format can stop being
+ * published, so the newest few months are tried in turn.
+ */
+export async function latestMonth(wanted: { format: string; cutoff: number }[], opts: HttpOptions = {}): Promise<string> {
+  const months = (await listMonths(opts)).reverse().slice(0, LATEST_MONTH_LOOKBACK);
+  for (const month of months) {
+    let files: ChaosListing[];
+    try {
+      files = await listChaos(month, opts);
+    } catch (e) {
+      if (e instanceof NotFoundError) continue;
+      throw e;
+    }
+    const have = new Set(files.map((f) => f.file));
+    if (files.length > 0 && wanted.every((w) => have.has(`${w.format}-${w.cutoff}.json`))) return month;
+  }
+  const what = wanted.length ? wanted.map((w) => `${w.format}-${w.cutoff}`).join(", ") : "any chaos file";
+  throw new NotFoundError(`none of the newest ${months.length} month(s) at ${opts.root ?? SMOGON_STATS_ROOT} has ${what}`);
+}
+
 /** The chaos files Smogon lists for a month, parsed from the directory listing. */
 export async function listChaos(month: string, opts: HttpOptions & { filter?: string } = {}): Promise<ChaosListing[]> {
   const url = monthUrl(month, opts.root);

@@ -5,10 +5,10 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
 import { ValidationError } from "./errors.ts";
 
-export type OutputKind = "index" | "summary" | "spreads" | "manifest";
-export const OUTPUT_KINDS: readonly OutputKind[] = ["index", "summary", "spreads", "manifest"];
+export type OutputKind = "index" | "summary" | "spreads" | "sets" | "manifest";
+export const OUTPUT_KINDS: readonly OutputKind[] = ["index", "summary", "spreads", "sets", "manifest"];
 
-export const SCHEMA_VERSION = "1.0.0";
+export const SCHEMA_VERSION = "1.1.0";
 
 export function schemaPath(kind: OutputKind): URL {
   return new URL(`../schemas/${kind}.schema.json`, import.meta.url);
